@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mamikos Redesign Prototype — Proyek Agile &amp; Scrum (Kelompok 6)</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            mamikos: {
+              DEFAULT: '#1BAA56',
+              dark: '#158E47',
+              light: '#ECFDF5'
+            },
+            ink: {
+              primary: '#1F2937',
+              secondary: '#6B7280'
+            },
+            warn: {
+              DEFAULT: '#D97706',
+              bg: '#FEF3C7'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="antialiased text-ink-primary bg-[#F3F4F6]">
+  <main id="app-shell">
+    <!-- Control Bar Demo -->
+    <header id="demo-controls" aria-label="Kontrol Demo Prototipe">
+      <div class="flex items-center justify-between gap-2 bg-white/95 backdrop-blur-sm border border-gray-200/90 rounded-2xl p-1.5 shadow-sm">
+        <div
+          id="role-switcher"
+          role="tablist"
+          aria-label="Pilih Peran Pengguna"
+          class="flex items-center flex-1 bg-gray-100 rounded-xl p-0.5 gap-0.5"
+        >
+          <button
+            id="role-b2c"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-role="b2c"
+            class="role-tab flex-1 text-[11px] sm:text-xs font-semibold py-2 px-2.5 rounded-[10px] transition-all bg-mamikos text-white shadow-sm whitespace-nowrap"
+          >
+            Pencari Kos (B2C)
+          </button>
+          <button
+            id="role-b2b"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-role="b2b"
+            class="role-tab flex-1 text-[11px] sm:text-xs font-semibold py-2 px-2.5 rounded-[10px] transition-all text-ink-secondary hover:text-ink-primary whitespace-nowrap"
+          >
+            Pemilik Kos / Mitra (B2B)
+          </button>
+        </div>
+
+        <button
+          id="btn-reset-demo"
+          type="button"
+          title="Kembalikan data awal demo"
+          class="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-secondary hover:text-mamikos-dark hover:bg-mamikos-light border border-gray-200 rounded-xl px-2.5 py-2 transition-colors shrink-0"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Reset Demo</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile App Frame -->
+    <section id="phone-frame" aria-label="Simulasi Aplikasi Mobile Mamikos">
+      <!-- Dynamic Screen Content -->
+      <div id="app-root"></div>
+
+      <!-- Scoped Modal / Bottom Sheet Container -->
+      <div id="modal-root" class="pointer-events-none absolute inset-0 z-40"></div>
+
+      <!-- Scoped Toast Notification Container -->
+      <div id="toast-root" class="pointer-events-none absolute bottom-20 left-4 right-4 z-50 flex flex-col items-center gap-2"></div>
+    </section>
+  </main>
+
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
