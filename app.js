@@ -36,8 +36,10 @@
     b2b: {
       showReminderBanner: true,
       draftRooms: null,
+      draftFaq: null,
       highlightQuickUpdate: false,
-      lastSyncInfo: null
+      lastSyncInfo: null,
+      faqSyncSaved: false
     },
     chatThreads: createInitialChatThreads()
   };
@@ -96,7 +98,35 @@
     var melati = Data.getListingById('kos-melati');
     if (melati) {
       appState.b2b.draftRooms = melati.availableRooms;
+      var faqMap = {};
+      if (Array.isArray(melati.faq)) {
+        melati.faq.forEach(function (entry) {
+          faqMap[entry.id] = entry.answer;
+        });
+      }
+      appState.b2b.draftFaq = faqMap;
     }
+  }
+
+  function commitMelatiFaq() {
+    var melati = Data.getListingById('kos-melati');
+    if (!melati || !Array.isArray(melati.faq)) return;
+    var draft = appState.b2b.draftFaq || {};
+    var updatedFaq = melati.faq.map(function (entry) {
+      var nextAnswer = String(draft[entry.id] !== undefined ? draft[entry.id] : entry.answer).trim();
+      return {
+        id: entry.id,
+        question: entry.question,
+        answer: nextAnswer || entry.answer
+      };
+    });
+    Data.updateListing('kos-melati', { faq: updatedFaq });
+    var nextDraft = {};
+    updatedFaq.forEach(function (entry) {
+      nextDraft[entry.id] = entry.answer;
+    });
+    appState.b2b.draftFaq = nextDraft;
+    appState.b2b.faqSyncSaved = true;
   }
 
   function commitMelatiAvailability(roomCount) {
@@ -1412,6 +1442,15 @@
     if (appState.b2b.draftRooms === null || appState.b2b.draftRooms === undefined) {
       appState.b2b.draftRooms = melati.availableRooms;
     }
+    if (!appState.b2b.draftFaq) {
+      var initialFaqMap = {};
+      if (Array.isArray(melati.faq)) {
+        melati.faq.forEach(function (entry) {
+          initialFaqMap[entry.id] = entry.answer;
+        });
+      }
+      appState.b2b.draftFaq = initialFaqMap;
+    }
 
     var currentRooms = melati.availableRooms;
     var draftRooms = appState.b2b.draftRooms;
@@ -1552,6 +1591,54 @@
       '      <button id="btn-save-room-status" type="button" class="w-full bg-mamikos hover:bg-mamikos-dark text-white font-bold text-sm py-3.5 px-4 rounded-xl shadow-sm transition-colors">Simpan &amp; Konfirmasi Status</button>' +
       syncBoxHtml +
       '    </section>' +
+      '    <!-- Panel Kelola FAQ Aturan Kos (PBI-05) -->' +
+      '    <section id="b2b-faq-panel" aria-label="Kelola FAQ Aturan Kos" class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3.5 shadow-xs">' +
+      '      <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100">' +
+      '        <h2 class="text-xs sm:text-sm font-extrabold text-ink-primary">Kelola FAQ Aturan Kos (PBI-05)</h2>' +
+      '        <span class="shrink-0 text-[10px] font-bold bg-mamikos-light text-mamikos-dark px-2 py-0.5 rounded-full border border-emerald-200">Sinkron B2C</span>' +
+      '      </div>' +
+      '      <div class="space-y-3">' +
+      (Array.isArray(melati.faq)
+        ? melati.faq
+            .map(function (entry) {
+              var currentVal =
+                appState.b2b.draftFaq && appState.b2b.draftFaq[entry.id] !== undefined
+                  ? appState.b2b.draftFaq[entry.id]
+                  : entry.answer;
+              return (
+                '<div class="space-y-1">' +
+                '  <label for="faq-input-' +
+                entry.id +
+                '" class="block text-[11px] font-bold text-ink-primary">' +
+                Data.escapeHtml(entry.question) +
+                '</label>' +
+                '  <textarea id="faq-input-' +
+                entry.id +
+                '" data-faq-id="' +
+                entry.id +
+                '" rows="2" class="b2b-faq-input w-full rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-mamikos px-3 py-2 text-xs text-ink-primary leading-relaxed resize-none focus:outline-none transition-colors">' +
+                Data.escapeHtml(currentVal) +
+                '</textarea>' +
+                '</div>'
+              );
+            })
+            .join('')
+        : '') +
+      '      </div>' +
+      '      <button id="btn-save-faq" type="button" class="w-full bg-mamikos hover:bg-mamikos-dark text-white font-bold text-sm py-3 px-4 rounded-xl shadow-sm transition-colors">Simpan Perubahan FAQ</button>' +
+      (appState.b2b.faqSyncSaved
+        ? '<div id="b2b-faq-sync-box" class="bg-mamikos-light border border-emerald-200 rounded-xl p-3.5 space-y-2">' +
+          '  <div class="flex items-start gap-2 text-mamikos-dark">' +
+          ICONS.checkCircle +
+          '    <p class="text-xs font-semibold leading-relaxed">FAQ berhasil diperbarui dan tersinkronisasi ke halaman Pencari Kos</p>' +
+          '  </div>' +
+          '  <button id="btn-view-b2c-faq" type="button" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-mamikos-dark hover:text-mamikos underline underline-offset-2">' +
+          '    <span>Cek Tab FAQ di Mode Pencari Kos</span>' +
+          ICONS.arrowRight +
+          '  </button>' +
+          '</div>'
+        : '') +
+      '    </section>' +
       '  </div>' +
       '</div>';
 
@@ -1635,6 +1722,51 @@
         appState.screen = 'search';
         render();
         appRoot.scrollTop = 0;
+      });
+    }
+
+    document.querySelectorAll('.b2b-faq-input').forEach(function (textarea) {
+      textarea.addEventListener('input', function (e) {
+        var fid = e.target.getAttribute('data-faq-id');
+        if (!appState.b2b.draftFaq) {
+          appState.b2b.draftFaq = {};
+        }
+        appState.b2b.draftFaq[fid] = e.target.value;
+      });
+    });
+
+    var saveFaqBtn = document.getElementById('btn-save-faq');
+    if (saveFaqBtn) {
+      saveFaqBtn.addEventListener('click', function () {
+        var prevScroll = appRoot.scrollTop;
+        commitMelatiFaq();
+        renderB2BDashboard();
+        appRoot.scrollTop = prevScroll;
+        var faqSyncBox = document.getElementById('b2b-faq-sync-box');
+        if (faqSyncBox) {
+          faqSyncBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    }
+
+    var viewB2CFaqBtn = document.getElementById('btn-view-b2c-faq');
+    if (viewB2CFaqBtn) {
+      viewB2CFaqBtn.addEventListener('click', function () {
+        appState.role = 'b2c';
+        appState.selectedListingId = 'kos-melati';
+        appState.screen = 'detail';
+        appState.detailTab = 'faq';
+        appState.openFaqIds = {
+          curfew: true,
+          guests: true,
+          parking: true,
+          payment: true
+        };
+        render();
+        var detailTabEl = document.getElementById('detail-tab-content');
+        if (detailTabEl) {
+          detailTabEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       });
     }
   }
@@ -2001,8 +2133,10 @@
       appState.b2b = {
         showReminderBanner: true,
         draftRooms: 2,
+        draftFaq: null,
         highlightQuickUpdate: false,
-        lastSyncInfo: null
+        lastSyncInfo: null,
+        faqSyncSaved: false
       };
       appState.chatThreads = createInitialChatThreads();
       closeModal();
